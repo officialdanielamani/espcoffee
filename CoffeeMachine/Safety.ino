@@ -73,8 +73,8 @@ void triggerError(int code) {
 
 #ifdef ENABLE_WEIGHT_SENSOR
 void checkWeightSensor() {
-    // HX711 DATA pin goes LOW when a reading is ready; stays HIGH if absent
-    bool ok = scale.is_ready();
+    // DOUT/DATA stays HIGH when sensor is absent or powered off
+    bool ok = scaleIsReady();
     if (!ok) {
         weightSensorOK = false;
         triggerError(ERR_WEIGHT_SENSOR);

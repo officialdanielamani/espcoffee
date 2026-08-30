@@ -12,7 +12,11 @@
 #include "ESP32_MenuSystem.h"
 #include "Config.h"
 #ifdef ENABLE_WEIGHT_SENSOR
-#  include <HX711.h>
+#  ifdef WEIGHT_SENSOR_ADS1232
+#    include <ADS1232.h>   // olequ/ADS1232 or compatible
+#  else
+#    include <HX711.h>     // bogde/HX711 (default)
+#  endif
 #endif
 
 // ── Feature flags ──
@@ -20,6 +24,7 @@
 //#define ENABLE_DUAL_PROBE
 //#define ENABLE_WATER_SENSOR
 //#define ENABLE_WEIGHT_SENSOR
+//#define WEIGHT_SENSOR_ADS1232   // use ADS1232; default (commented) = HX711
 //#define ENABLE_FLOW_SENSOR
 #define ENABLE_DEBUG
 
@@ -40,8 +45,11 @@
 #  define PIN_WATER       26
 #endif
 #ifdef ENABLE_WEIGHT_SENSOR
-#  define PIN_HX711_DATA  25
-#  define PIN_HX711_CLK   14
+#  define PIN_SCALE_DATA  25   // HX711 DATA  / ADS1232 DOUT
+#  define PIN_SCALE_CLK   14   // HX711 CLK   / ADS1232 SCLK
+#  ifdef WEIGHT_SENSOR_ADS1232
+#    define PIN_SCALE_PDWN  12 // ADS1232 power-down (not used by HX711)
+#  endif
 #endif
 
 // ── Sensor constants ──
@@ -62,8 +70,13 @@ Preferences            prefs;
 
 // ── Optional hardware objects ──
 #ifdef ENABLE_WEIGHT_SENSOR
-HX711 scale;
-bool  weightSensorOK = false;
+bool weightSensorOK = false;
+#  ifdef WEIGHT_SENSOR_ADS1232
+// ADS1232: constructor takes (pdwn, sclk, dout)
+ADS1232 scale(PIN_SCALE_PDWN, PIN_SCALE_CLK, PIN_SCALE_DATA);
+#  else
+HX711   scale;
+#  endif
 #endif
 
 // ── Config instances ──
@@ -184,15 +197,32 @@ void initHardware() {
     tPIDStart = millis();  // start tracking PID timeout from boot
 
 #ifdef ENABLE_WEIGHT_SENSOR
-    scale.begin(PIN_HX711_DATA, PIN_HX711_CLK);
-    { // wait up to 500ms for HX711 ready signal
+#  ifdef WEIGHT_SENSOR_ADS1232
+    scale.begin();                          // pins already in constructor
+#  else
+    scale.begin(PIN_SCALE_DATA, PIN_SCALE_CLK);
+#  endif
+    { // wait up to 500ms for sensor DOUT/DATA to signal ready
         unsigned long t = millis();
-        while (!scale.is_ready() && (millis() - t) < 500) {}
+        while (!scaleIsReady() && (millis() - t) < 500) {}
     }
-    weightSensorOK = scale.is_ready();
+    weightSensorOK = scaleIsReady();
     if (!weightSensorOK) errCode = ERR_WEIGHT_SENSOR;
 #endif
 }
+
+// ── Weight sensor abstraction (HX711 or ADS1232) ──
+#ifdef ENABLE_WEIGHT_SENSOR
+bool scaleIsReady() {
+#  ifdef WEIGHT_SENSOR_ADS1232
+    // ADS1232 DOUT goes LOW when a conversion result is ready
+    return digitalRead(PIN_SCALE_DATA) == LOW;
+#  else
+    return scale.is_ready();
+#  endif
+}
+long scaleRead() { return scale.read(); }
+#endif
 
 // Sync live config → PID parameters each tick
 void applyConfig() {

@@ -479,9 +479,13 @@ void showError() {
             u8g2.drawXBMP(0, 16, 32, 32, icon_warning);
             u8g2.drawStr(36, 18, "> WEIGHT <");
             u8g2.setFont(u8g2_font_5x7_tr);
-            u8g2.drawStr(36, 30, "Scale not found");
-            u8g2.drawStr(36, 40, "Check HX711");
-            u8g2.drawStr(36, 50, "wiring/power");
+#ifdef WEIGHT_SENSOR_ADS1232
+            u8g2.drawStr(36, 30, "ADS1232 missing");
+#else
+            u8g2.drawStr(36, 30, "HX711 missing");
+#endif
+            u8g2.drawStr(36, 40, "Check wiring");
+            u8g2.drawStr(36, 50, "& power");
             u8g2.drawStr(0,  62, "OK to dismiss");
             break;
 #endif
