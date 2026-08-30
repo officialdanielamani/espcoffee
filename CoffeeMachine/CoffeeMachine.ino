@@ -11,6 +11,9 @@
 #include <RBDdimmer.h>
 #include "ESP32_MenuSystem.h"
 #include "Config.h"
+#ifdef ENABLE_WEIGHT_SENSOR
+#  include <HX711.h>
+#endif
 
 // ── Feature flags ──
 // Uncomment to enable optional hardware
@@ -34,7 +37,11 @@
 #  define PIN_CS2    17
 #endif
 #ifdef ENABLE_WATER_SENSOR
-#  define PIN_WATER  26
+#  define PIN_WATER       26
+#endif
+#ifdef ENABLE_WEIGHT_SENSOR
+#  define PIN_HX711_DATA  25
+#  define PIN_HX711_CLK   14
 #endif
 
 // ── Sensor constants ──
@@ -52,6 +59,12 @@ Adafruit_MAX31865      sensor2(PIN_CS2, &SPI);
 U8G2_SH1106_128X64_NONAME_F_HW_I2C u8g2(U8G2_R0, U8X8_PIN_NONE, I2C_SCL, I2C_SDA);
 ESP32_MenuSystem       menuSystem(&u8g2, PIN_ENC_A, PIN_ENC_B, PIN_ENC_BTN, true, 2);
 Preferences            prefs;
+
+// ── Optional hardware objects ──
+#ifdef ENABLE_WEIGHT_SENSOR
+HX711 scale;
+bool  weightSensorOK = false;
+#endif
 
 // ── Config instances ──
 BrewConfig   brewCfg;
@@ -169,6 +182,16 @@ void initHardware() {
     heaterPID.SetMode(AUTOMATIC);
     heaterPID.SetOutputLimits(0, 100);
     tPIDStart = millis();  // start tracking PID timeout from boot
+
+#ifdef ENABLE_WEIGHT_SENSOR
+    scale.begin(PIN_HX711_DATA, PIN_HX711_CLK);
+    { // wait up to 500ms for HX711 ready signal
+        unsigned long t = millis();
+        while (!scale.is_ready() && (millis() - t) < 500) {}
+    }
+    weightSensorOK = scale.is_ready();
+    if (!weightSensorOK) errCode = ERR_WEIGHT_SENSOR;
+#endif
 }
 
 // Sync live config → PID parameters each tick

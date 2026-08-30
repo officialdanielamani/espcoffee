@@ -122,8 +122,8 @@ void checkButtons(unsigned long now) {
         delay(400);
         return;
     }
-    if (isRunning && currentPhase >= 1) {
-        // Skip to done
+    if (isRunning) {
+        // Skip to done (any phase)
         finishBrew();
         delay(400);
         return;

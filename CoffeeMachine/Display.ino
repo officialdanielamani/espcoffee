@@ -474,6 +474,18 @@ void showError() {
             u8g2.drawStr(0,  62, "Check sensors");
             break;
 
+#ifdef ENABLE_WEIGHT_SENSOR
+        case ERR_WEIGHT_SENSOR:
+            u8g2.drawXBMP(0, 16, 32, 32, icon_warning);
+            u8g2.drawStr(36, 18, "> WEIGHT <");
+            u8g2.setFont(u8g2_font_5x7_tr);
+            u8g2.drawStr(36, 30, "Scale not found");
+            u8g2.drawStr(36, 40, "Check HX711");
+            u8g2.drawStr(36, 50, "wiring/power");
+            u8g2.drawStr(0,  62, "OK to dismiss");
+            break;
+#endif
+
         default:
             u8g2.drawStr(0, 20, "> ERROR <");
             u8g2.setFont(u8g2_font_5x7_tr);

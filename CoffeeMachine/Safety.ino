@@ -48,6 +48,9 @@ void checkErrors(unsigned long now) {
 #ifdef ENABLE_WATER_SENSOR
     checkWater();
 #endif
+#ifdef ENABLE_WEIGHT_SENSOR
+    checkWeightSensor();
+#endif
 
 #ifdef ENABLE_DUAL_PROBE
     if (dualDiffErr && safetyCfg.dualMode == PROBE_MODE_C) {
@@ -67,6 +70,20 @@ void triggerError(int code) {
     stopHeater();
     errCode = code;
 }
+
+#ifdef ENABLE_WEIGHT_SENSOR
+void checkWeightSensor() {
+    // HX711 DATA pin goes LOW when a reading is ready; stays HIGH if absent
+    bool ok = scale.is_ready();
+    if (!ok) {
+        weightSensorOK = false;
+        triggerError(ERR_WEIGHT_SENSOR);
+    } else if (errCode == ERR_WEIGHT_SENSOR) {
+        weightSensorOK = true;
+        errCode = ERR_NONE;
+    }
+}
+#endif
 
 #ifdef ENABLE_WATER_SENSOR
 void checkWater() {
