@@ -479,9 +479,15 @@ void showError() {
             u8g2.drawXBMP(0, 16, 32, 32, icon_warning);
             u8g2.drawStr(36, 18, "> WEIGHT <");
             u8g2.setFont(u8g2_font_5x7_tr);
+#ifdef WEIGHT_SENSOR_NAU7802
             u8g2.drawStr(36, 30, "NAU7802 missing");
-            u8g2.drawStr(36, 40, "Check I2C wiring");
+            u8g2.drawStr(36, 40, "Check I2C");
             u8g2.drawStr(36, 50, "SDA:21 SCL:22");
+#else
+            u8g2.drawStr(36, 30, "HX711 missing");
+            u8g2.drawStr(36, 40, "Check wiring");
+            u8g2.drawStr(36, 50, "DATA:25 CLK:14");
+#endif
             u8g2.drawStr(0,  62, "OK to dismiss");
             break;
 #endif

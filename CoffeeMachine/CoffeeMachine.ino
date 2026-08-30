@@ -12,14 +12,19 @@
 #include "ESP32_MenuSystem.h"
 #include "Config.h"
 #ifdef ENABLE_WEIGHT_SENSOR
-#  include <Adafruit_NAU7802.h>  // Adafruit NAU7802 (I2C, shares SDA/SCL with OLED)
+#  ifdef WEIGHT_SENSOR_NAU7802
+#    include <Adafruit_NAU7802.h>  // I2C, shares SDA/SCL with OLED
+#  else
+#    include <HX711.h>             // default: bogde/HX711
+#  endif
 #endif
 
 // ── Feature flags ──
 // Uncomment to enable optional hardware
 //#define ENABLE_DUAL_PROBE
 //#define ENABLE_WATER_SENSOR
-//#define ENABLE_WEIGHT_SENSOR    // NAU7802 via I2C (shares SDA/SCL with OLED)
+//#define ENABLE_WEIGHT_SENSOR    // load cell ADC; default = HX711
+//#define WEIGHT_SENSOR_NAU7802   // uncomment to use NAU7802 (I2C) instead of HX711
 //#define ENABLE_FLOW_SENSOR
 #define ENABLE_DEBUG
 
@@ -39,7 +44,13 @@
 #ifdef ENABLE_WATER_SENSOR
 #  define PIN_WATER       26
 #endif
-// NAU7802 is I2C — no extra GPIO pins; uses I2C_SDA/I2C_SCL defined above
+#ifdef ENABLE_WEIGHT_SENSOR
+#  ifndef WEIGHT_SENSOR_NAU7802
+#    define PIN_SCALE_DATA  25   // HX711 DATA
+#    define PIN_SCALE_CLK   14   // HX711 CLK
+#  endif
+// NAU7802: I2C only — uses I2C_SDA/I2C_SCL above, no extra pins
+#endif
 
 // ── Sensor constants ──
 #define RTD_NOMINAL  100.0f
@@ -59,8 +70,12 @@ Preferences            prefs;
 
 // ── Optional hardware objects ──
 #ifdef ENABLE_WEIGHT_SENSOR
-Adafruit_NAU7802 nau;
 bool weightSensorOK = false;
+#  ifdef WEIGHT_SENSOR_NAU7802
+Adafruit_NAU7802 nau;
+#  else
+HX711 scale;
+#  endif
 #endif
 
 // ── Config instances ──
@@ -181,23 +196,39 @@ void initHardware() {
     tPIDStart = millis();  // start tracking PID timeout from boot
 
 #ifdef ENABLE_WEIGHT_SENSOR
-    // Wire already started above; nau.begin() returns false if not on I2C bus
-    weightSensorOK = nau.begin();
+#  ifdef WEIGHT_SENSOR_NAU7802
+    weightSensorOK = nau.begin();  // false if not found on I2C bus
     if (weightSensorOK) {
         nau.setLDO(NAU7802_3V3);
         nau.setGain(NAU7802_GAIN_128);
         nau.setRate(NAU7802_RATE_10SPS);
         nau.calibrate(NAU7802_CALMOD_INTERNAL);
-    } else {
-        errCode = ERR_WEIGHT_SENSOR;
     }
+#  else
+    scale.begin(PIN_SCALE_DATA, PIN_SCALE_CLK);
+    { unsigned long t = millis(); while (!scale.is_ready() && millis()-t < 500) {} }
+    weightSensorOK = scale.is_ready();
+#  endif
+    if (!weightSensorOK) errCode = ERR_WEIGHT_SENSOR;
 #endif
 }
 
-// ── NAU7802 helpers ──
+// ── Weight sensor helpers ──
 #ifdef ENABLE_WEIGHT_SENSOR
-bool scaleIsReady() { return nau.available(); }
-int32_t scaleRead()  { return nau.read(); }
+bool scaleIsReady() {
+#  ifdef WEIGHT_SENSOR_NAU7802
+    return nau.available();
+#  else
+    return scale.is_ready();
+#  endif
+}
+int32_t scaleRead() { return (int32_t)
+#  ifdef WEIGHT_SENSOR_NAU7802
+    nau.read();
+#  else
+    scale.read();
+#  endif
+}
 #endif
 
 // Sync live config → PID parameters each tick

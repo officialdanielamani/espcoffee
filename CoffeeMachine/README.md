@@ -9,7 +9,8 @@
 | `RBDdimmer` | AC dimmer |
 | `ESP32_MenuSystem` | Rotary encoder menu (included) |
 | `Preferences` | Built-in NVS |
-| `Adafruit NAU7802` | I2C scale (`ENABLE_WEIGHT_SENSOR`) |
+| `HX711` | Load-cell ADC, default (`ENABLE_WEIGHT_SENSOR`) |
+| `Adafruit NAU7802` | Load-cell ADC, I2C alt (`WEIGHT_SENSOR_NAU7802`) |
 
 ## Files
 | File | Role |
@@ -28,7 +29,8 @@ Uncomment in `CoffeeMachine.ino` to enable:
 ```cpp
 #define ENABLE_DUAL_PROBE    // second MAX31865 on CS2 (pin 17)
 #define ENABLE_WATER_SENSOR  // float switch on pin 26
-#define ENABLE_WEIGHT_SENSOR // NAU7802 via I2C
+#define ENABLE_WEIGHT_SENSOR    // load cell; default = HX711
+#define WEIGHT_SENSOR_NAU7802   // swap to NAU7802 (I2C) instead
 #define ENABLE_FLOW_SENSOR   // flow meter (wiring TBD)
 ```
 
