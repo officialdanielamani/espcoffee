@@ -9,6 +9,7 @@
 | `RBDdimmer` | AC dimmer for heater control |
 | `ESP32_MenuSystem` | Rotary encoder menu (included in repo) |
 | `Preferences` | Built-in ESP32 NVS (no install needed) |
+| `Adafruit NAU7802` | I2C load-cell ADC (`ENABLE_WEIGHT_SENSOR` only) |
 
 ## File layout
 | File | Responsibility |
